@@ -27,9 +27,18 @@ jobs:
           cp index.html $P/app/src/main/assets/index.html
           if [ -f ts.keystore ]; then cp ts.keystore $P/ts.keystore; fi
           if [ -f icon.png ]; then
-            convert icon.png -resize 192x192 $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            cp icon.png $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           else
-            convert -size 192x192 xc:'#1f6f3f' $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            python3 - <<'PY'
+          import zlib, struct
+          w = h = 192
+          raw = b''.join(b'\x00' + bytes([31,111,63])*w for _ in range(h))
+          def ch(t, d):
+              c = struct.pack('>I', len(d)) + t + d
+              return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+          png = b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
+          open('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', 'wb').write(png)
+          PY
           fi
           cat > $P/settings.gradle <<'EOF'
           pluginManagement {
