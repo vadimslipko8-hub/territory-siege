@@ -26,8 +26,8 @@ jobs:
           mkdir -p $P/app/src/main/assets $P/app/src/main/java/com/territorysiege/game $P/app/src/main/res/mipmap-xxxhdpi
           cp index.html $P/app/src/main/assets/index.html
           if [ -f ts.keystore ]; then cp ts.keystore $P/ts.keystore; fi
-          if [ -f icon.png ]; then
-            cp icon.png $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          if [ -f icon.dat ]; then
+            cp icon.dat $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           else
             python3 - <<'PY'
           import zlib, struct
