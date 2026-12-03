@@ -20,7 +20,7 @@ jobs:
       - name: Generate Android project
         run: |
           set -e
-          if [ -f index.html.gz ]; then gunzip -f index.html.gz; fi
+                    if [ -f index.html_1.gz ]; then gunzip -c index.html_1.gz > index.html; elif [ -f index.html.gz ]; then gunzip -f index.html.gz; fi
           test -f index.html || { echo "index.html or index.html.gz not found in repo root"; exit 1; }
           P=android
           mkdir -p $P/app/src/main/assets $P/app/src/main/java/com/territorysiege/game $P/app/src/main/res/mipmap-xxxhdpi
