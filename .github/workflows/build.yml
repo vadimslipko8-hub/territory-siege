@@ -18,16 +18,23 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Generate Android project
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
         run: |
           set -e
-                    if [ -f index.html_1.gz ]; then gunzip -c index.html_1.gz > index.html; elif [ -f index.html.gz ]; then gunzip -f index.html.gz; fi
-          test -f index.html || { echo "index.html or index.html.gz not found in repo root"; exit 1; }
+          if [ -f index.html_1.gz ]; then gunzip -c index.html_1.gz > index.html; elif [ -f index.html.gz ]; then gunzip -c index.html.gz > index.html; fi
+          test -f index.html || { echo "game file not found in repo root"; exit 1; }
+          test -n "$KS_B64" || { echo "Secret KS_B64 is missing"; exit 1; }
+          test -n "$KS_PASS" || { echo "Secret KS_PASS is missing"; exit 1; }
           P=android
           mkdir -p $P/app/src/main/assets $P/app/src/main/java/com/territorysiege/game $P/app/src/main/res/mipmap-xxxhdpi
           cp index.html $P/app/src/main/assets/index.html
-          if [ -f ts.keystore ]; then cp ts.keystore $P/ts.keystore; fi
+          echo "$KS_B64" | base64 -d > $P/ts.keystore
           if [ -f icon.dat ]; then
             cp icon.dat $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          elif [ -f icon.png ]; then
+            cp icon.png $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           else
             python3 - <<'PY'
           import zlib, struct
@@ -71,9 +78,7 @@ jobs:
               }
               androidResources { noCompress 'html' }
               signingConfigs {
-                  if (file('../ts.keystore').exists()) {
-                      debug { storeFile file('../ts.keystore'); storePassword 'tssiege123'; keyAlias 'ts'; keyPassword 'tssiege123' }
-                  }
+                  debug { storeFile file('../ts.keystore'); storePassword System.getenv('KS_PASS'); keyAlias 'ts'; keyPassword System.getenv('KS_PASS') }
               }
               buildTypes { release { minifyEnabled false } }
           }
@@ -172,7 +177,11 @@ jobs:
           }
           EOF
       - name: Build
-        run: cd android && gradle --no-daemon assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Territory-Siege.apk
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          cd android && gradle --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Territory-Siege.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
