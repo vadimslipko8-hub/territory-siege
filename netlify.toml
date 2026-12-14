@@ -1,0 +1,13 @@
+[build]
+  command = "bash build-site.sh"
+  publish = "_site"
+
+[[headers]]
+  for = "/play/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/play/version.txt"
+  [headers.values]
+    Cache-Control = "no-store"
